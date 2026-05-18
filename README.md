@@ -1,213 +1,173 @@
-# LLM Multi-Modal Context-Aware System
+# LLM Multi-Modal Context-Aware Assistant
 
-A sophisticated multi-modal AI system that combines image captioning, PDF text extraction, similarity search, and conversational AI to provide context-aware responses. The system integrates multiple AI models and services to process different types of input and generate intelligent responses.
+A Python multi-modal AI assistant that combines image captioning, PDF text extraction, caption similarity search, and a Mistral LLM to answer questions with richer context.
 
-## 🚀 Features
+## What It Does
 
-### Core Capabilities
-- **Multi-Modal Input Processing**: Handles images, PDFs, and text inputs simultaneously
-- **Image Captioning**: Generates descriptive captions for uploaded images using BLIP model
-- **PDF Text Extraction**: Extracts and summarizes text from PDF documents
-- **Similarity Search**: Finds similar image captions using FAISS vector search
-- **Conversational AI**: Provides context-aware responses using Mistral AI
-- **Memory Management**: Maintains conversation history for better context understanding
+The app lets a user upload images and PDFs, ask a question, and receive a response that uses all available context. It runs as a Gradio web UI backed by small FastAPI services for image captioning, PDF extraction, and FAISS-powered caption similarity search.
 
-### Technical Components
-- **Image Processing**: Custom-trained BLIP model for image captioning
-- **Text Processing**: BERT-based summarization for PDF content
-- **Vector Search**: FAISS-based similarity search with SentenceTransformers
-- **LLM Integration**: Mistral AI for generating responses
-- **Web Interface**: Gradio-based user interface
-- **API Services**: FastAPI-based microservices architecture
+## Features
 
-## 📁 Project Structure
+- Upload images and generate captions with a BLIP image captioning model.
+- Upload PDFs and extract or summarize their text.
+- Search similar image captions using SentenceTransformers and FAISS.
+- Combine image, document, and user text context in a Mistral-powered chat response.
+- Save uploaded files and conversation logs locally for inspection.
+- Keep services separate so each model component can be run and debugged independently.
 
+## Tech Stack
+
+- Python
+- Gradio
+- FastAPI and Uvicorn
+- Mistral AI
+- LangChain Mistral integration
+- Hugging Face Transformers
+- PyTorch
+- SentenceTransformers
+- FAISS
+- PyMuPDF
+- BERT Extractive Summarizer
+
+## Folder Structure
+
+```text
+.
+├── README.md
+├── LICENSE
+├── requirements.txt
+├── .env.example
+├── src/
+│   └── multimodal_context/
+│       ├── ui.py
+│       ├── caption_service.py
+│       ├── pdf_service.py
+│       └── similarity_service.py
+├── data/
+│   ├── captions.txt
+│   └── training_images/
+├── examples/
+│   ├── sample-image.jpg
+│   └── sample-receipt.pdf
+├── notebooks/
+│   └── image_training.ipynb
+├── docs/
+│   ├── architecture.md
+│   └── reports/
+├── scripts/
+│   └── run_services.sh
+├── logs/
+├── uploads/
+└── caption_model/
 ```
-llm-multimodel-context-aware/
-├── README.md                    # Project documentation
-├── LICENSE                      # Apache 2.0 License
-├── captions.txt                 # Image caption dataset (40K+ entries)
-├── Image training.ipynb         # Jupyter notebook for model training
-├── pdf_extract.py              # PDF processing service (Port 8800)
-├── similarity_search_app.py    # Similarity search service (Port 8802)
-├── ui.py                       # Main Gradio UI application
-├── ui_log.py                   # Alternative UI with logging
-├── training_images_/           # Training image dataset
-├── logs/                       # Conversation logs
-├── uploads/                    # User uploaded files
-└── *.pdf                       # Sample PDF documents
-```
 
-## 🛠️ Installation & Setup
+`logs/`, `uploads/`, and `caption_model/` are runtime folders and are ignored by Git.
 
-### Prerequisites
-- Python 3.8+
-- CUDA-compatible GPU (recommended for model training)
-- 8GB+ RAM
+## Installation
 
-### Dependencies
+Python 3.10 or 3.11 is recommended. Some ML dependencies may be slower or harder to install on newer Python versions.
+
 ```bash
-pip install fastapi uvicorn gradio
-pip install torch torchvision transformers
-pip install sentence-transformers faiss-cpu
-pip install PyMuPDF summarizer
-pip install mistralai langchain-mistralai
-pip install datasets pillow requests
+python -m venv .venv
+source .venv/bin/activate
+pip install --upgrade pip
+pip install -r requirements.txt
 ```
 
-### API Keys Configuration
-Update the following files with your API keys:
-- `ui.py` and `ui_log.py`: Set Mistral AI API key
-- Replace `"API KEY"` placeholders with actual keys
+Create your local environment file:
 
-## 🚀 Quick Start
-
-### 1. Start the Services
 ```bash
-# Terminal 1: PDF Processing Service
-python pdf_extract.py
-
-# Terminal 2: Similarity Search Service  
-python similarity_search_app.py
-
-# Terminal 3: Main UI Application
-python ui.py
+cp .env.example .env
 ```
 
-### 2. Access the Interface
-- Open your browser to `http://localhost:7860`
-- Upload images and/or PDFs
-- Type your questions
-- Get context-aware responses
+Then edit `.env` and set:
 
-## 🔧 Service Architecture
-
-### PDF Processing Service (Port 8800)
-- **Endpoint**: `/process-pdf/`
-- **Function**: Extracts text from PDFs, summarizes if >1000 words
-- **Models**: BERT-based summarizer
-- **Input**: PDF files
-- **Output**: Extracted text or summary
-
-### Similarity Search Service (Port 8802)
-- **Endpoint**: `/search`
-- **Function**: Finds similar image captions using vector similarity
-- **Models**: SentenceTransformer (all-MiniLM-L6-v2)
-- **Database**: FAISS index with 40K+ captions
-- **Input**: Text query
-- **Output**: Similar captions with similarity scores
-
-### Main UI Service (Port 7860)
-- **Interface**: Gradio web interface
-- **Function**: Orchestrates all services and provides user interaction
-- **Features**: File upload, chat interface, conversation logging
-
-## 🧠 Model Training
-
-The project includes a Jupyter notebook (`Image training.ipynb`) for training custom image captioning models:
-
-### Training Process
-1. **Dataset**: Flickr8K dataset with 20 sample images
-2. **Model**: BLIP (Bootstrapping Language-Image Pre-training)
-3. **Framework**: Hugging Face Transformers
-4. **Training**: 50 epochs with AdamW optimizer
-5. **Output**: Custom fine-tuned model saved to `./caption_model/`
-
-### Training Features
-- Custom dataset preprocessing
-- Batch processing with DataLoader
-- Loss tracking and optimization
-- Model checkpointing
-- Fine-tuning capabilities
-
-## 📊 Dataset Information
-
-### Image Captions Dataset
-- **File**: `captions.txt`
-- **Format**: CSV with image filename and caption
-- **Size**: 40,000+ caption entries
-- **Source**: Flickr8K dataset
-- **Usage**: Training data for similarity search
-
-### Sample Data
-```
-image,caption
-1000268201_693b08cb0e.jpg,A child in a pink dress is climbing up a set of stairs
-1001773457_577c3a7d70.jpg,A black dog and a spotted dog are fighting
+```bash
+MISTRAL_API_KEY=your-mistral-api-key
 ```
 
-## 🔄 Workflow
+## Run Locally
 
-1. **File Upload**: User uploads images and/or PDFs
-2. **Image Processing**: Generate captions using BLIP model
-3. **Similarity Search**: Find similar captions using FAISS
-4. **PDF Processing**: Extract and summarize text content
-5. **Context Building**: Combine all modalities into context
-6. **LLM Processing**: Generate response using Mistral AI
-7. **Response Refinement**: Clean and polish the response
-8. **Memory Storage**: Save conversation for future context
+Start all services with one command:
 
-## 🎯 Use Cases
+```bash
+./scripts/run_services.sh
+```
 
-- **Document Analysis**: Upload PDFs and ask questions about content
-- **Image Understanding**: Upload images and get detailed descriptions
-- **Multi-Modal Q&A**: Combine image and text context for complex queries
-- **Research Assistant**: Process academic papers and research documents
-- **Content Creation**: Generate descriptions and summaries
+Open the Gradio UI at:
 
-## 🔧 Configuration
+```text
+http://127.0.0.1:7860
+```
 
-### Port Configuration
-- PDF Service: `8800`
-- Similarity Search: `8802` 
-- Main UI: `7860`
+You can also run services one at a time:
 
-### Model Configuration
-- Image Captioning: `Salesforce/blip-image-captioning-base`
-- Text Summarization: BERT-based summarizer
-- Similarity Search: `all-MiniLM-L6-v2`
-- LLM: `mistral-large-latest`
+```bash
+PYTHONPATH=src python -m multimodal_context.pdf_service
+PYTHONPATH=src python -m multimodal_context.caption_service
+PYTHONPATH=src python -m multimodal_context.similarity_service
+PYTHONPATH=src python -m multimodal_context.ui
+```
 
-## 📝 Logging & Monitoring
+## Environment Variables
 
-- **Conversation Logs**: Stored in `logs/` directory
-- **File Uploads**: Saved in `uploads/` directory
-- **Log Format**: JSON with timestamps
-- **Log Rotation**: New log file per conversation session
+The defaults are listed in `.env.example`.
 
-## 🤝 Contributing
+| Variable | Purpose |
+| --- | --- |
+| `MISTRAL_API_KEY` | Required API key for Mistral responses |
+| `MISTRAL_MODEL` | Chat model, defaults to `mistral-large-latest` |
+| `CAPTION_MODEL_DIR` | Local model directory or Hugging Face model id |
+| `CAPTIONS_FILE` | Caption CSV used by the similarity service |
+| `EMBEDDING_MODEL` | SentenceTransformer model for similarity search |
+| `LOG_DIR` | Conversation log output folder |
+| `UPLOAD_DIR` | Uploaded file output folder |
 
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Test thoroughly
-5. Submit a pull request
+If `./caption_model/` exists, the caption service uses it by default. Otherwise it falls back to `Salesforce/blip-image-captioning-base`. You can override this with `CAPTION_MODEL_DIR`.
 
-## 📄 License
+## Example Usage
 
-This project is licensed under the Apache License 2.0 - see the [LICENSE](LICENSE) file for details.
+1. Start the services.
+2. Open the UI.
+3. Upload `examples/sample-image.jpg` or `examples/sample-receipt.pdf`.
+4. Ask a question such as:
 
-## 🆘 Troubleshooting
+```text
+What is shown in the uploaded file?
+```
 
-### Common Issues
-- **API Key Errors**: Ensure all API keys are properly configured
-- **Port Conflicts**: Check that ports 8800, 8802, and 7860 are available
-- **Memory Issues**: Ensure sufficient RAM for model loading
-- **CUDA Errors**: Install CUDA-compatible PyTorch if using GPU
+The UI will call the relevant service, build context, and return an LLM-generated answer.
 
-### Debug Mode
-Enable debug logging by changing log level to `DEBUG` in the configuration files.
+## Training Notebook
 
-## 🔮 Future Enhancements
+The notebook in `notebooks/image_training.ipynb` contains the original image-captioning training workflow. It can save a fine-tuned model into `caption_model/`, which is intentionally ignored by Git.
 
-- [ ] Support for more file formats (DOCX, TXT, etc.)
-- [ ] Real-time video processing
-- [ ] Advanced memory management with vector databases
-- [ ] Multi-language support
-- [ ] API rate limiting and authentication
-- [ ] Docker containerization
-- [ ] Cloud deployment options
+## Testing and Verification
 
----
+There is no formal test suite yet. The current lightweight verification command is:
 
-**Note**: This system requires API keys for Mistral AI. Please ensure you have valid API credentials before running the application.
+```bash
+python -m compileall src
+```
+
+For a runtime smoke test, install dependencies, set `MISTRAL_API_KEY`, start the services, and upload one example file through the UI.
+
+## Troubleshooting
+
+- **Missing Mistral key:** copy `.env.example` to `.env` and set `MISTRAL_API_KEY`.
+- **Port already in use:** change the relevant port in `.env`.
+- **Caption model downloads slowly:** set `CAPTION_MODEL_DIR=caption_model` after generating a local model with the notebook.
+- **FAISS install issues:** make sure you are using a compatible Python version and install `faiss-cpu`.
+- **Large model memory usage:** start services one at a time to identify which model is using the most memory.
+
+## Roadmap
+
+- Add a small automated test suite.
+- Add Docker support for repeatable local startup.
+- Cache FAISS embeddings instead of rebuilding them at service startup.
+- Add richer file type support such as TXT and DOCX.
+- Improve error handling in the UI for unavailable services.
+
+## License
+
+This project is licensed under the Apache License 2.0. See [LICENSE](LICENSE) for details.

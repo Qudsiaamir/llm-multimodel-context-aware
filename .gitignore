@@ -5,10 +5,11 @@ __pycache__/
 
 # C extensions
 *.so
-uploads/*
-logs/*
-*Zone.Identifier
-caption_model*
+uploads/
+logs/
+*:Zone.Identifier
+/caption_model/
+.env
 # Distribution / packaging
 .Python
 build/
