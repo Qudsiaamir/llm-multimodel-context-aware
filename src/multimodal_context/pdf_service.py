@@ -2,10 +2,8 @@ import logging
 import os
 import tempfile
 
-import fitz
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, UploadFile
-from summarizer import Summarizer
 
 load_dotenv()
 
@@ -20,6 +18,8 @@ logger = logging.getLogger("fastapi")
 
 def extract_text_from_pdf(pdf_path):
     """Extract text from a PDF file."""
+    import fitz
+
     doc = fitz.open(pdf_path)
     try:
         text = ""
@@ -32,8 +32,26 @@ def extract_text_from_pdf(pdf_path):
 
 def summarize_text(text):
     """Summarize text using BERT Extractive Summarizer."""
+    from summarizer import Summarizer
+
     model = Summarizer()
     return model(text)
+
+
+def build_pdf_response(text, summarizer=summarize_text, summary_threshold=1000):
+    word_count = len(text.split())
+
+    if word_count <= summary_threshold:
+        logger.info("Extracted PDF text with %s words", word_count)
+        return {"message": "Text extracted", "word_count": word_count, "content": text}
+
+    logger.info("Word count is %s, summarizing", word_count)
+    summary = summarizer(text)
+    return {
+        "message": "Text summarized",
+        "word_count": len(summary.split()),
+        "summary": summary,
+    }
 
 
 @app.post("/process-pdf/")
@@ -45,18 +63,10 @@ async def process_pdf(file: UploadFile = File(...)):
 
     try:
         text = extract_text_from_pdf(file_location)
-        word_count = len(text.split())
     finally:
         os.remove(file_location)
 
-    if word_count <= 1000:
-        logger.info("Extracted PDF text with %s words", word_count)
-        return {"message": "Text extracted", "word_count": word_count, "content": text}
-
-    logger.info("Word count is %s, summarizing", word_count)
-    summary = summarize_text(text)
-    word_count_summary = len(summary.split())
-    return {"message": "Text summarized", "word_count": word_count_summary, "summary": summary}
+    return build_pdf_response(text)
 
 
 if __name__ == "__main__":

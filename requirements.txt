@@ -18,3 +18,4 @@ PyMuPDF
 bert-extractive-summarizer
 datasets
 jupyter
+pytest

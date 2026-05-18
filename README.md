@@ -142,12 +142,20 @@ The UI will call the relevant service, build context, and return an LLM-generate
 
 The notebook in `notebooks/image_training.ipynb` contains the original image-captioning training workflow. It can save a fine-tuned model into `caption_model/`, which is intentionally ignored by Git.
 
-## Testing and Verification
+## Testing and Code Quality
 
-There is no formal test suite yet. The current lightweight verification command is:
+Run the unit tests:
+
+```bash
+python -m pytest
+```
+
+Run lightweight syntax and repository checks:
 
 ```bash
 python -m compileall src
+bash -n scripts/run_services.sh
+git diff --check
 ```
 
 For a runtime smoke test, install dependencies, set `MISTRAL_API_KEY`, start the services, and upload one example file through the UI.

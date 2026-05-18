@@ -27,16 +27,30 @@ DEFAULT_MODEL = (
 MODEL_NAME_OR_PATH = os.getenv("CAPTION_MODEL_DIR", DEFAULT_MODEL)
 
 app = FastAPI(title="Image Caption Service")
-device = "cuda" if torch.cuda.is_available() else "cpu"
+_caption_model = None
 
-logger.info("Loading caption model from %s on %s", MODEL_NAME_OR_PATH, device)
-processor = AutoProcessor.from_pretrained(MODEL_NAME_OR_PATH)
-model = BlipForConditionalGeneration.from_pretrained(MODEL_NAME_OR_PATH).to(device)
+
+def get_device():
+    return "cuda" if torch.cuda.is_available() else "cpu"
+
+
+def load_caption_model():
+    global _caption_model
+
+    if _caption_model is None:
+        device = get_device()
+        logger.info("Loading caption model from %s on %s", MODEL_NAME_OR_PATH, device)
+        processor = AutoProcessor.from_pretrained(MODEL_NAME_OR_PATH)
+        model = BlipForConditionalGeneration.from_pretrained(MODEL_NAME_OR_PATH).to(device)
+        _caption_model = processor, model, device
+
+    return _caption_model
 
 
 @app.post("/generate-caption/")
 async def generate_caption(file: UploadFile = File(...)):
     try:
+        processor, model, device = load_caption_model()
         image_bytes = await file.read()
         image = Image.open(io.BytesIO(image_bytes)).convert("RGB")
         inputs = processor(images=image, return_tensors="pt").to(device)

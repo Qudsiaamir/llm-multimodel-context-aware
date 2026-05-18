@@ -3,12 +3,10 @@ import logging
 import os
 from pathlib import Path
 
-import faiss
 import numpy as np
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from pydantic import BaseModel
-from sentence_transformers import SentenceTransformer
 
 load_dotenv()
 
@@ -26,27 +24,55 @@ EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "all-MiniLM-L6-v2")
 
 app = FastAPI(title="FAISS Caption Similarity API")
 logger = logging.getLogger("fastapi")
+_search_state = None
 
-logger.info("Loading embedding model %s", EMBEDDING_MODEL)
-model = SentenceTransformer(EMBEDDING_MODEL)
 
-captions = []
+def load_captions(captions_file):
+    captions = []
+    with Path(captions_file).open("r", encoding="utf-8") as file:
+        reader = csv.reader(file)
+        next(reader, None)
 
-logger.info("Loading captions from %s", CAPTIONS_FILE)
-with CAPTIONS_FILE.open("r", encoding="utf-8") as file:
-    reader = csv.reader(file)
-    next(reader)
+        for row in reader:
+            if len(row) >= 2:
+                captions.append(row[1])
 
-    for row in reader:
-        if len(row) >= 2:
-            captions.append(row[1])
+    return list(dict.fromkeys(captions))
 
-captions = list(dict.fromkeys(captions))
-caption_embeddings = model.encode(captions, normalize_embeddings=True)
-caption_embeddings = np.array(caption_embeddings).astype("float32")
 
-index = faiss.IndexFlatIP(caption_embeddings.shape[1])
-index.add(caption_embeddings)
+def build_faiss_index(caption_embeddings):
+    import faiss
+
+    index = faiss.IndexFlatIP(caption_embeddings.shape[1])
+    index.add(caption_embeddings)
+    return index
+
+
+def get_search_state():
+    global _search_state
+
+    if _search_state is None:
+        from sentence_transformers import SentenceTransformer
+
+        logger.info("Loading embedding model %s", EMBEDDING_MODEL)
+        model = SentenceTransformer(EMBEDDING_MODEL)
+
+        logger.info("Loading captions from %s", CAPTIONS_FILE)
+        captions = load_captions(CAPTIONS_FILE)
+
+        caption_embeddings = model.encode(captions, normalize_embeddings=True)
+        caption_embeddings = np.array(caption_embeddings).astype("float32")
+        index = build_faiss_index(caption_embeddings)
+        _search_state = model, captions, index
+
+    return _search_state
+
+
+def format_search_results(captions, scores, indices):
+    return [
+        {"caption": captions[idx], "score": float(scores[0][i])}
+        for i, idx in enumerate(indices[0])
+    ]
 
 
 class QueryRequest(BaseModel):
@@ -56,13 +82,11 @@ class QueryRequest(BaseModel):
 
 @app.post("/search")
 def search_similar_captions(request: QueryRequest):
+    model, captions, index = get_search_state()
     query_embedding = model.encode([request.query], normalize_embeddings=True).astype("float32")
     scores, indices = index.search(query_embedding, request.top_k)
 
-    results = [
-        {"caption": captions[idx], "score": float(scores[0][i])}
-        for i, idx in enumerate(indices[0])
-    ]
+    results = format_search_results(captions, scores, indices)
     logger.info("Similar captions for context: %s", results)
     return {"query": request.query, "results": results}
 

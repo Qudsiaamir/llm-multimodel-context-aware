@@ -6,12 +6,8 @@ import shutil
 import uuid
 from pathlib import Path
 
-import gradio as gr
 import requests
 from dotenv import load_dotenv
-from langchain.schema import HumanMessage, SystemMessage
-from langchain_mistralai.chat_models import ChatMistralAI
-from mistralai import Mistral
 
 
 load_dotenv()
@@ -68,12 +64,16 @@ def get_mistral_api_key():
 
 
 def get_mistral_client():
+    from mistralai import Mistral
+
     return Mistral(api_key=get_mistral_api_key())
 
 
 def resolve_uploaded_path(file):
     if isinstance(file, dict):
         return Path(file["name"])
+    if isinstance(file, (str, os.PathLike)):
+        return Path(file)
     if hasattr(file, "name"):
         return Path(file.name)
     return Path(file)
@@ -150,6 +150,9 @@ def answer_with_multimodal_context(
 
 
 def rewrite_response_with_mistral(response, image_caption, similar_caption, pdf_text):
+    from langchain.schema import HumanMessage, SystemMessage
+    from langchain_mistralai.chat_models import ChatMistralAI
+
     llm = ChatMistralAI(model_name=DEFAULT_LLM_MODEL, api_key=get_mistral_api_key())
     system_prompt = """
 You are an AI post-processing assistant. Rewrite the response so it sounds natural
@@ -276,23 +279,29 @@ def clear_chat():
     return "", [], []
 
 
-with gr.Blocks() as demo:
-    gr.Markdown("# Multi-Modal Context-Aware Assistant")
-    chat = gr.Chatbot(type="messages")
-    user_input = gr.Textbox(placeholder="Type your message...")
-    file_input = gr.File(label="Upload files", interactive=True, file_count="multiple")
-    send_btn = gr.Button("Send")
-    clear_btn = gr.Button("Clear Chat")
+def create_demo():
+    import gradio as gr
 
-    send_btn.click(
-        chatbot_response,
-        inputs=[user_input, file_input, chat],
-        outputs=[user_input, chat, file_input],
-    )
-    clear_btn.click(clear_chat, inputs=[], outputs=[user_input, chat, file_input])
+    with gr.Blocks() as demo:
+        gr.Markdown("# Multi-Modal Context-Aware Assistant")
+        chat = gr.Chatbot(type="messages")
+        user_input = gr.Textbox(placeholder="Type your message...")
+        file_input = gr.File(label="Upload files", interactive=True, file_count="multiple")
+        send_btn = gr.Button("Send")
+        clear_btn = gr.Button("Clear Chat")
+
+        send_btn.click(
+            chatbot_response,
+            inputs=[user_input, file_input, chat],
+            outputs=[user_input, chat, file_input],
+        )
+        clear_btn.click(clear_chat, inputs=[], outputs=[user_input, chat, file_input])
+
+    return demo
 
 
 if __name__ == "__main__":
+    demo = create_demo()
     demo.launch(
         server_name=os.getenv("UI_HOST"),
         server_port=int(os.getenv("UI_PORT", "7860")),
